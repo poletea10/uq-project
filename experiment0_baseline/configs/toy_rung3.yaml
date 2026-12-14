@@ -1,0 +1,13 @@
+# Toy rung 3 (evaluation_protocol.md §2.3): the EpICL-style extra rung (Braun et al., 2026, Fig. 1), recorded
+# deviation 2 (§1). f_base alone (the same theta as toy rungs 0-2, no gap part); context uniform on the support
+# minus a centred empty hole, so no data in the hole or in the two extrapolation bands [-5, -4] and [4, 5]; noise
+#   sigma(x) = ramp_slope * (x - ramp_x0) = (x + 5) / 10:  0 at x = -5, 1 at x = 5.
+# Context: its own nested draw at n_max (stream [base, toy_seed, 4]); eps shared with toy rungs 0-2 by index (§11).
+rung: 3
+function: base                # f_base only (toy rungs 0-2: f = f_base + f_gap)
+context: support_hole
+support: [-4.0, 4.0]
+hole: [-1.0, 1.0]
+noise: ramp
+ramp_x0: -5.0
+ramp_slope: 0.1

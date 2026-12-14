@@ -1,4 +1,4 @@
-# Toy rung 2 (phase0_protocol.md §2.3): heteroscedastic,
+# Toy rung 2 (evaluation_protocol.md §2.3): heteroscedastic,
 #   sigma(x) = sigma_0 * exp(phi_b * h(x)),  h(x) = logistic((x - a)/w) - logistic((x - b)/w),
 # with [a, b] = noise_strip from toy_function.yaml and w = edge_width.
 rung: 2

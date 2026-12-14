@@ -1,4 +1,4 @@
-"""UQOutput and the member-wise projections shared by the adapters (phase0_protocol.md §4.3, §5).
+"""UQOutput and the member-wise projections shared by the adapters (evaluation_protocol.md §4.3, §5).
 
 Every adapter returns quantities in y units, plus the forecast q_m itself (UQOutput.cdf), which the
 truth E(q_m) needs. A_hat is always the mean member entropy, never a conversion of a method's

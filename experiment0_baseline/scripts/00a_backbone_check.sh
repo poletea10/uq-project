@@ -2,7 +2,7 @@
 # Backbone check: TabICLv2 on the toy set. Criterion 1 needs the hgp toy outputs (01_toy.sh --method hgp);
 # fits are cached, so rerunning after them only re-grades.
 #   sbatch experiment0_baseline/scripts/00a_backbone_check.sh
-#SBATCH --job-name=p0_00a_backbone_check
+#SBATCH --job-name=ev_00a_backbone_check
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:1
 #SBATCH --time=02:00:00

@@ -1,10 +1,13 @@
 # Root-level folders
 /external/
-/SCRAPPED/
 
 # Any folder named outputs/, at any depth
 outputs/
+slurm_logs/
 
 # Python bytecode caches
 __pycache__/
 *.pyc
+
+# Editable-install metadata
+*.egg-info/

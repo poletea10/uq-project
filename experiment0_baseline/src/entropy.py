@@ -1,4 +1,4 @@
-"""CRPS entropy and excess kernels (phase0_protocol.md §4.3), grid and closed forms.
+"""CRPS entropy and excess kernels (evaluation_protocol.md §4.3), grid and closed forms.
 
     e_CRPS(F) = ∫ F(1-F) dt = ½ E|X - X'|,        d_S(F, G) = ∫ (F - G)^2 dt.
 

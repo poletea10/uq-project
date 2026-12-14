@@ -1,4 +1,4 @@
-"""Prior-level gate of step 2: are observed-cut tasks like unmodified graph_scm tasks? (proposal §4.3)
+"""Prior-level gate of step 2: are observed-cut tasks like unmodified graph_scm tasks? (proposal §2.6)
 
 WHY
     The cut changes the prior the frozen backbone was pretrained on. X keeps graph_scm's mechanism but not exactly
@@ -8,7 +8,7 @@ WHY
     forecast q_theta was never shaped for. This gate compares the two priors on matched tasks before any training.
     If it fails, tune the TARGET GRAPH's private-root noise (--private-root-scale, --private-root-dims), never the
     filters (the filters define the backbone's prior), rerun, and write the final config and the tolerance into the
-    Phase 1 docs. The defaults are the calibrated prior (design Training §1, "The observed-cut prior").
+    training docs. The defaults are the calibrated prior (design Training §1, "The observed-cut prior").
 
 WHAT
     Per stage (default 1 and 2), --n-tasks pairs of tasks with matched (N, n_ctx, d), drawn from TabICLv2's stage
@@ -19,7 +19,7 @@ WHAT
                 loop as tabicl's `GraphPrior.generate_dataset`.
     Both get the same random context/query split. On each task:
       (a) frozen TabICLv2 on the queries: one raw training-mode forward (the forward route of design Architecture
-          §1; no TabICLRegressor ensemble). Scored by its mean CRPS (iltm2's exact CRPS) and by the R^2 of its
+          §1; no TabICLRegressor ensemble). Scored by its mean CRPS (tabud's exact CRPS) and by the R^2 of its
           median quantile as a point prediction;
       (b) ExtraTrees held-out R^2 on the same split: the task's difficulty, measured by a model that owes nothing to
           either prior.
@@ -73,17 +73,17 @@ from tabicl.prior.graph_lib._dataset import check_x_y_ancestors_overlap
 from tabicl.prior.graph_lib._graph import RandomDAG
 from tabicl.prior.graph_lib._properties import sample_categorical_sizes
 
-from iltm2.model._entropy import crps
-from iltm2.prior._cut_graph_scm import CutGraphConfig, CutGraphSCM, NonFiniteReplicate, v2_prior_config
-from iltm2.prior._dataset import STREAM_REPLICATES, STREAM_SPLIT, STREAM_TASK, sample_task_shape, task_rng
-from iltm2.prior._filter import RejectionLog, ancestors
-from iltm2.prior._graph_scm_ref import PRETRAIN, graph_scm_task
-from iltm2.train._targets import t_aleatoric
+from tabud.model._entropy import crps
+from tabud.prior._cut_graph_scm import CutGraphConfig, CutGraphSCM, NonFiniteReplicate, v2_prior_config
+from tabud.prior._dataset import STREAM_REPLICATES, STREAM_SPLIT, STREAM_TASK, sample_task_shape, task_rng
+from tabud.prior._filter import RejectionLog, ancestors
+from tabud.prior._graph_scm_ref import PRETRAIN, graph_scm_task
+from tabud.train._targets import t_aleatoric
 
 OUT = Path(__file__).resolve().parents[1] / "outputs" / "audits" / "difficulty_match"
 DEFAULT_CKPT = "/private/groups/ioannidislab/ajaras/tabicl-dev/tabicl-regressor-v2-20260212.ckpt"
 # ------------------------------------------------------------------------------------------- unmodified graph_scm
-# `graph_scm_task` (tabicl's generate_dataset loop with rejections counted) lives in iltm2.prior._graph_scm_ref,
+# `graph_scm_task` (tabicl's generate_dataset loop with rejections counted) lives in tabud.prior._graph_scm_ref,
 # shared with scripts/01b_check_val_bank.py.
 
 

@@ -1,24 +1,24 @@
-"""Gate for step 1 of the order of work (phase1_protocol.md §3, unit tests of §4.1): entropy kernels and targets.
+"""Gate for step 1 of the order of work (training_protocol.md §3, unit tests of §4.1): entropy kernels and targets.
 
 WHAT IS TESTED
-    iltm2.model._entropy   quantile_levels, cdf, e_crps, crps: the torch kernels that turn TabICLv2's 999 raw
+    tabud.model._entropy   quantile_levels, cdf, e_crps, crps: the torch kernels that turn TabICLv2's 999 raw
                            quantiles into a CDF (one convention, design §2) and integrate its CRPS entropy
                            e(q_theta) and its CRPS S(q_theta, y) exactly. Used for the head targets, the loss
                            weight w = (e(q_theta) + c)^-p, the bank's reference lines and the A/e(q) ratio.
-    iltm2.train._targets   t_aleatoric, t_epistemic, targets, half_split_targets: the replicate targets
+    tabud.train._targets   t_aleatoric, t_epistemic, targets, half_split_targets: the replicate targets
                            t_A, t_E of design §2 and their half-split versions used by xMSE (protocol §7.3).
 
 HOW
-    The estimators themselves were validated in Phase 0 (phase0_protocol.md §12, gotcha 1), so they are not
+    The estimators themselves were validated in WP3 (evaluation_protocol.md §12, gotcha 1), so they are not
     re-audited for bias here (one exception: section 4 checks the one property xMSE relies on). What is new is
-    the torch implementation, and the reference is Phase 0's numpy code, imported from experiment0_baseline/src:
-      - entropy.quantile_entropy: Phase 0's exact segment-wise e_CRPS. Both sides are exact closed forms, so
+    the torch implementation, and the reference is WP3's numpy code, imported from experiment0_baseline/src:
+      - entropy.quantile_entropy: WP3's exact segment-wise e_CRPS. Both sides are exact closed forms, so
         they must agree to round-off.
-      - forecasts.QuantileForecast.crps: Phase 0's CRPS on a fine numerical grid (Simpson's rule, split at y).
+      - forecasts.QuantileForecast.crps: WP3's CRPS on a fine numerical grid (Simpson's rule, split at y).
         It is an independent route to the same integral, so agreement "to about 1e-5" (protocol §4.1) shows the
         torch closed form integrates the right CDF. The grid's error scales with its spacing, i.e. with the
         span of the forecast and y, so that tolerance is applied per unit of span.
-      - truth.replicate_aleatoric / truth.replicate_epistemic: Phase 0's t_A and t_E.
+      - truth.replicate_aleatoric / truth.replicate_epistemic: WP3's t_A and t_E.
     Test forecasts are random quantile sets of two kinds: "smooth" (Gaussian quantiles, random location and
     scale) and "rough" (random increments with heavy variation and ~5% exactly tied quantiles, i.e. zero-width
     segments, which are jumps in the CDF). y values fall inside the quantile range, below it, above it, and
@@ -37,10 +37,10 @@ import numpy as np
 import torch
 from scipy.special import ndtri
 
-from iltm2.model._entropy import cdf, crps, e_crps, quantile_levels
-from iltm2.train._targets import half_split_targets, t_aleatoric, t_epistemic, targets
+from tabud.model._entropy import cdf, crps, e_crps, quantile_levels
+from tabud.train._targets import half_split_targets, t_aleatoric, t_epistemic, targets
 
-# Phase 0's numpy reference code (flat modules, not a package).
+# WP3's numpy reference code (flat modules, not a package).
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiment0_baseline" / "src"))
 import config as p0_config  # noqa: E402
 import entropy as p0_entropy  # noqa: E402
@@ -50,12 +50,12 @@ from forecasts import QuantileForecast  # noqa: E402
 K = 999                    # TabICLv2's number of quantiles
 N_Q = 200                  # forecasts per test set
 R = 8                      # replicates per forecast in the CRPS / t_E comparisons
-GRID_TOL = 1e-5            # protocol §4.1: "agree with Phase 0's numpy kernel to about 1e-5", per unit of span
+GRID_TOL = 1e-5            # protocol §4.1: "agree with WP3's numpy kernel to about 1e-5", per unit of span
 EXACT_RTOL = 1e-10         # two exact float64 closed forms: round-off only
 FLOAT32_RTOL = 1e-4        # float32 vs float64 torch: what training in float32 costs
 
 FAILS = []
-PROTO = p0_config.protocol()          # Phase 0 grid settings (t_points, t_halfwidth_sd, tail_tol)
+PROTO = p0_config.protocol()          # WP3 grid settings (t_points, t_halfwidth_sd, tail_tol)
 ALPHAS = np.linspace(0.0, 1.0, K + 2)[1:-1]
 rng = np.random.default_rng(20261101)
 
@@ -118,18 +118,18 @@ SETS = {"smooth": smooth_quantiles(N_Q), "rough": rough_quantiles(N_Q)}
 
 
 # ------------------------------------------------------------------------------------------- 1. the CDF convention
-# quantile_levels must be the levels TabICLv2 was trained on, and cdf must be the CDF Phase 0 grades with
+# quantile_levels must be the levels TabICLv2 was trained on, and cdf must be the CDF WP3 grades with
 # (piecewise-linear through the sorted quantiles, 0 below the first, 1 above the last). If these differ, every
-# e(q_theta) and S(q_theta, y) below is computed on a different forecast than Phase 0's, and the heads' targets
+# e(q_theta) and S(q_theta, y) below is computed on a different forecast than WP3's, and the heads' targets
 # pick up a constant offset against the grading (design §2, "One CDF convention throughout").
 
 
 def test_cdf_convention():
-    print("\n# 1. CDF convention (quantile levels and F(t) vs Phase 0's QuantileForecast)")
-    # torch.linspace (what tabicl uses) and np.linspace (Phase 0) may differ in the last bit.
+    print("\n# 1. CDF convention (quantile levels and F(t) vs WP3's QuantileForecast)")
+    # torch.linspace (what tabicl uses) and np.linspace (WP3) may differ in the last bit.
     lev = quantile_levels(K).numpy()
     err = float(np.max(np.abs(lev - ALPHAS)))
-    check("quantile levels are k/(K+1), k=1..K (tabicl default, Phase 0 adapter)",
+    check("quantile levels are k/(K+1), k=1..K (tabicl default, WP3 adapter)",
           len(lev) == K and err < 1e-15, f"[{lev[0]:.4f} .. {lev[-1]:.4f}], max diff {err:.1e}")
     for name, qs in SETS.items():
         # t covers the forecast and one width on each side, so F = 0 and F = 1 regions are included.
@@ -137,33 +137,33 @@ def test_cdf_convention():
         got = cdf(T(qs), T(t)).numpy()
         ref = QuantileForecast(qs, ALPHAS).cdf(t)
         err = float(np.max(np.abs(got - ref)))
-        check(f"cdf matches Phase 0 [{name}]", err < 1e-12, f"max |dF| = {err:.1e} (tol 1e-12)")
+        check(f"cdf matches WP3 [{name}]", err < 1e-12, f"max |dF| = {err:.1e} (tol 1e-12)")
 
 
 # ------------------------------------------------------------------------------------------- 2. e_crps and crps
 # e_crps(q) = ∫F(1-F) is e(q_theta): the forecast's total uncertainty, the loss weight and the A/e(q) reference.
 # crps(q, y) is S(q_theta, y): averaged over replicates it gives the first term of t_E. Each is checked against
-# Phase 0, then against properties every correct CRPS must have (degenerate forecast, sorting, homogeneity),
+# WP3, then against properties every correct CRPS must have (degenerate forecast, sorting, homogeneity),
 # then in float32, the dtype the backbone produces.
 
 
 def test_e_crps():
-    print("\n# 2a. e_crps vs Phase 0's exact quantile_entropy")
+    print("\n# 2a. e_crps vs WP3's exact quantile_entropy")
     for name, qs in SETS.items():
         got = e_crps(T(qs)).numpy()
         ref = p0_entropy.quantile_entropy(qs, ALPHAS)
         err = rel_err(got, ref)
-        check(f"e_crps matches Phase 0 [{name}]", err < EXACT_RTOL, f"rel err {err:.1e} (tol {EXACT_RTOL:g})")
+        check(f"e_crps matches WP3 [{name}]", err < EXACT_RTOL, f"rel err {err:.1e} (tol {EXACT_RTOL:g})")
 
-    # TabICLv2's raw quantiles can come out unsorted; the convention sorts them first (as Phase 0 does).
+    # TabICLv2's raw quantiles can come out unsorted; the convention sorts them first (as WP3 does).
     qs = SETS["rough"]
     shuffled = np.take_along_axis(qs, np.argsort(rng.random(qs.shape), axis=1), axis=1)
     ok = torch.equal(e_crps(T(shuffled)), e_crps(T(qs)))
     check("e_crps sorts the quantiles (shuffled input gives the identical value)", ok)
 
 
-def test_crps_vs_phase0():
-    print("\n# 2b. crps vs Phase 0's grid CRPS (independent numerical integration)")
+def test_crps_vs_evaluation():
+    print("\n# 2b. crps vs WP3's grid CRPS (independent numerical integration)")
     for name, qs in SETS.items():
         y = sample_y(qs, R)
         got = crps(T(qs), T(y)).numpy()
@@ -174,7 +174,7 @@ def test_crps_vs_phase0():
                             ("y below q_0", y < qs[:, :1]), ("y above q_K-1", y > qs[:, -1:])):
             if mask.any():
                 worst = float(np.max(np.abs(got - ref)[mask]))
-                check(f"crps matches Phase 0 [{name}, {where}, n={mask.sum()}]", ratio[mask].max() <= 1.0,
+                check(f"crps matches WP3 [{name}, {where}, n={mask.sum()}]", ratio[mask].max() <= 1.0,
                       f"max |d| = {worst:.1e}, worst |d|/tol = {ratio[mask].max():.2f} "
                       f"(tol {GRID_TOL:g} x max(1, span))")
 
@@ -184,7 +184,7 @@ def test_crps_vs_phase0():
     got = crps(T(qs), T(y)).numpy()
     ref = QuantileForecast(qs, ALPHAS).crps(y, PROTO)
     ratio = np.abs(got - ref) / (GRID_TOL * np.maximum(1.0, span(qs, y)))
-    check("crps matches Phase 0 with y exactly on q_0, q_K-1 and an interior knot", ratio.max() <= 1.0,
+    check("crps matches WP3 with y exactly on q_0, q_K-1 and an interior knot", ratio.max() <= 1.0,
           f"worst |d|/tol = {ratio.max():.2f}")
 
 
@@ -233,12 +233,12 @@ def test_float32():
 
 # ------------------------------------------------------------------------------------------- 3. targets
 # t_A estimates the task's aleatoric entropy A (head Â's target); t_E estimates the divergence of the frozen
-# forecast from the task law (head Ê_dir's target). Both must reproduce Phase 0's numpy estimators, which the
-# Phase 0 audit showed to be unbiased.
+# forecast from the task law (head Ê_dir's target). Both must reproduce WP3's numpy estimators, which the
+# WP3 audit showed to be unbiased.
 
 
 def test_t_aleatoric():
-    print("\n# 3a. t_A: sorted O(R log R) formula vs the pairwise definition and Phase 0")
+    print("\n# 3a. t_A: sorted O(R log R) formula vs the pairwise definition and WP3")
     for r in (2, 3, 8, 16, 128):
         # Rounded values create exact ties among replicates (the sorted formula must handle them).
         Y = np.round(rng.normal(0, 1, (N_Q, r)), 1 if r > 8 else 6)
@@ -247,7 +247,7 @@ def test_t_aleatoric():
         brute = np.abs(Y[:, iu[0]] - Y[:, iu[1]]).sum(axis=1) / (r * (r - 1))
         ref = p0_truth.replicate_aleatoric(Y)
         err = max(rel_err(got, brute), rel_err(got, ref))
-        check(f"t_A = 1/(R(R-1)) Σ_r<s |y_r - y_s| and matches Phase 0 [R={r}]", err < 1e-12,
+        check(f"t_A = 1/(R(R-1)) Σ_r<s |y_r - y_s| and matches WP3 [R={r}]", err < 1e-12,
               f"rel err {err:.1e}")
     Y = rng.normal(0, 1, (N_Q, 2))
     err = rel_err(t_aleatoric(T(Y)).numpy(), 0.5 * np.abs(Y[:, 0] - Y[:, 1]))
@@ -262,14 +262,14 @@ def test_t_aleatoric():
 
 
 def test_t_epistemic():
-    print("\n# 3b. t_E: mean CRPS over the replicates minus t_A, vs Phase 0")
+    print("\n# 3b. t_E: mean CRPS over the replicates minus t_A, vs WP3")
     for name, qs in SETS.items():
         y = sample_y(qs, R)
         got = t_epistemic(T(qs), T(y)).numpy()
         ref = p0_truth.replicate_epistemic(QuantileForecast(qs, ALPHAS), y, PROTO)
         # t_E inherits crps's grid tolerance (t_A is exact on both sides).
         ratio = np.abs(got - ref) / (GRID_TOL * np.maximum(1.0, span(qs, y).max(axis=1)))
-        check(f"t_E matches Phase 0's replicate_epistemic [{name}]", ratio.max() <= 1.0,
+        check(f"t_E matches WP3's replicate_epistemic [{name}]", ratio.max() <= 1.0,
               f"max |d| = {np.max(np.abs(got - ref)):.1e}, worst |d|/tol = {ratio.max():.2f}")
 
     # Never clipped at zero (design §2): a narrow forecast at m with replicates m - d, m + d has
@@ -342,7 +342,7 @@ def main():
     torch.manual_seed(0)
     test_cdf_convention()
     test_e_crps()
-    test_crps_vs_phase0()
+    test_crps_vs_evaluation()
     test_crps_properties()
     test_float32()
     test_t_aleatoric()

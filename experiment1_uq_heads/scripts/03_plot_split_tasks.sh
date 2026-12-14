@@ -1,7 +1,7 @@
 #!/bin/bash
-# Split figures (phase1_protocol.md §5): ten observed-cut tasks, three panels each.
+# Split figures (training_protocol.md §5): ten observed-cut tasks, three panels each.
 #   sbatch experiment1_uq_heads/scripts/03_plot_split_tasks.sh
-#SBATCH --job-name=p1_03_plot_split_tasks
+#SBATCH --job-name=tr_03_plot_split_tasks
 #SBATCH --partition=short
 #SBATCH --time=00:45:00
 #SBATCH --mem=16G

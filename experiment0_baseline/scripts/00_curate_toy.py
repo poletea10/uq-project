@@ -1,11 +1,13 @@
-"""Toy-function curation (phase0_protocol.md §2.2). Model-free: it looks at f only, never at a model output.
+"""Toy-function curation (evaluation_protocol.md §2.2). Model-free: it looks at f only, never at a model output.
 
 For toy_seed = 0, 1, ..., draws (theta, eta) and keeps the first seed whose f meets all three pre-registered
 criteria of toy_function.yaml `curation`, printing the statistics of every candidate tried.
 - toy_seed still null: writes the chosen seed into toy_function.yaml; it is frozen from then on.
 - toy_seed already set: re-checks that seed and changes nothing.
-Writes outputs/figures/toy/00_toy_function.png (f, f_base, f_gap, and each toy rung's n_max context).
-Non-zero exit if no candidate passes, or if a frozen seed fails the criteria.
+The criteria are about f, so about toy rungs 0-2; toy rung 3 uses f_base from the same seed (§2.2). Also checks
+that toy rung 3's context has no point in its hole or its extrapolation bands (§2.3).
+Writes outputs/figures/toy/00_toy_function.png (f, f_base, f_gap, and each toy rung's true mean and n_max context).
+Non-zero exit if no candidate passes, if a frozen seed fails the criteria, or if the toy rung 3 check fails.
 """
 import sys
 from pathlib import Path
@@ -61,6 +63,14 @@ def main():
     for k, task in tasks.items():
         s = task.sigma(task.x_qry)
         print(f"     toy rung {k}: sigma over queries in [{s.min():.3f}, {s.max():.3f}]")
+    t3 = tasks[3]
+    in_free = np.zeros(len(t3.x_ctx), bool)
+    for (lo, hi), _ in t3.shaded_regions():
+        in_free |= (t3.x_ctx > lo) & (t3.x_ctx < hi)
+    free_ok = not in_free.any()
+    print(f"{'OK  ' if free_ok else 'FAIL'} toy rung 3: {int(in_free.sum())} of {len(t3.x_ctx)} context points in the "
+          f"hole or the extrapolation bands (must be 0)")
+    ok = ok and free_ok
     out = config.FIG_DIR / "toy" / "00_toy_function.png"
     figures.toy_function(tasks, toy.curation_stats(t0.fn), proto["n_grid"], out)
     print(f"figure: {out}")

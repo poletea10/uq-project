@@ -3,11 +3,12 @@
 Every forecast is callable on a per-query grid, cdf(t) with t of shape (q, p), and knows
   - its entropy e(q_m),
   - its excess against a Gaussian or point-mass truth, d_S(q_m, N(loc, sd^2)) -> the realized E(q_m),
-  - its CRPS at observed values (the replicate estimator of §4.2; also used by 00b).
+  - its CRPS at observed values (the replicate estimator of §12, gotcha 1, used by 00b; the realized loss of §4.2).
 Families with closed forms use them; the rest share one grid construction (§4.3): a uniform core over
 the forecast's ±10 s.d. region widened to cover the truth, plus thinner uniform tails out to the
 forecast's support. Against a smooth (Gaussian) truth the integrand decays to 0 at both grid ends, so the
-trapezoid rule is spectrally accurate there. A point-mass truth at y (toy rung 0; CRPS at an observation)
+trapezoid rule is spectrally accurate there; a fine segment over the truth's own ±10 s.d. is merged into the grid,
+so a truth much narrower than the forecast (T2's sigma = 0 row) is resolved too. A point-mass truth at y (sigma = 0 queries; CRPS at an observation)
 is split at y instead:
     ∫(F - 1{t >= y})^2 dt = ∫_lo^y F^2 dt + ∫_y^hi (1 - F)^2 dt,
 each side on its own grid ending exactly at y. Each side's integrand has a non-zero slope at y, which
@@ -93,10 +94,14 @@ class Forecast:
         pos = sd > 0
         if pos.any():
             r = np.flatnonzero(pos)
-            F = self.cdf(t[r], r)
+            # A truth much narrower than the forecast (T2's sigma = 0 row keeps a residual sd down to ~1e-5) is not
+            # resolved by the forecast's grid: merge in a fine segment over the truth's own ±k s.d.
+            fine = loc[r, None] + k * sd[r, None] * np.linspace(-1.0, 1.0, p // 4 + 1)[None, :]
+            tr = np.sort(np.concatenate([t[r], fine], axis=1), axis=1)
+            F = self.cdf(tr, r)
             en.check_tails(F, tol, f"{type(self).__name__} forecast")
-            G = ndtr((t[r] - loc[r, None]) / sd[r, None])
-            out[r] = en.excess(F, G, t[r])
+            G = ndtr((tr - loc[r, None]) / sd[r, None])
+            out[r] = en.excess(F, G, tr)
         if (~pos).any():
             r = np.flatnonzero(~pos)
             y = loc[r]

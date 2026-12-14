@@ -1,8 +1,8 @@
-"""Step-6 gate (phase1_protocol.md §3 step 6, "Bank checks, before any training"; transfer guide §5 Step 2.6): is the
+"""Step-6 gate (training_protocol.md §3 step 6, "Bank checks, before any training"): is the
 validation bank right?
 
 WHY
-    Every validation curve, checkpoint choice and arm comparison of Phase 1 is read against this bank. If its
+    Every validation curve, checkpoint choice and arm comparison of the training is read against this bank. If its
     targets are wrong, or it does not come from the training stream, or the frozen backbone is off-domain on it,
     every later number is silently wrong. These checks run once, after scripts/01_make_val_bank.sh, before any
     training.
@@ -14,14 +14,14 @@ CHECKS
        of each region reported; every n bin the bank's shapes reach is populated; thinning: r <= 0.04 N per region,
        and a task's region queries are `_thinned` exactly when its r > 0; the mini-bank is exactly the bank's first
        64 small tasks.
-    W. The weight floor c (transfer guide §3.6): c = the fixed LOSS_C (0.1) unless set with --loss-c, and the
+    W. The weight floor c (design Architecture §3): c = the fixed LOSS_C (0.1) unless set with --loss-c, and the
        reference lines were computed with it; the e(q) quantiles, the share of the queries at or below c (and how
        many of them come from deterministic tasks) and the range of the weights are reported.
     1. Reproducibility: --repro-tasks tasks per bin (the first ones) are regenerated from their keys
        (seed, bin, index) and must be bit-identical to the stored tasks (X, y_ctx, replicates, query types), and
        their forecast targets recomputed with the frozen backbone must equal the stored ones (bit-equal, or within
        1e-6). This ties the bank to the code that generates the training stream and to the backbone's forward route.
-    2. Target ordering by query type (protocol §3 step 6; transfer guide §5 Step 2.6): mean t_E ordered
+    2. Target ordering by query type (protocol §3 step 6): mean t_E ordered
        duplicate < iid < thinned < empty, for the hole and for the extrapolation tail, gated on the pooled bank with
        task-level bootstrap 95% CIs of the differences (each CI must exclude 0 in the right direction); hole vs
        extrapolation is reported (expected similar, not gated); the same orderings per N bin (small / medium /
@@ -30,7 +30,7 @@ CHECKS
        covers 0), since duplicates copy the x of context rows, which are i.i.d. rows of the same pool.
     3. The frozen PPD is sane on the cut prior (protocol §3 step 6): for every bank task (or --max-gs-tasks per
        bin), an unmodified graph_scm task of the same (N, n_ctx, d), generated as TabICLv2 was pretrained
-       (`iltm2.prior._graph_scm_ref`) and split at random; TabICLv2's mean CRPS on its queries vs the bank task's
+       (`tabud.prior._graph_scm_ref`) and split at random; TabICLv2's mean CRPS on its queries vs the bank task's
        mean CRPS on its i.i.d. queries (the stored score, the replicate-averaged CRPS, which is unbiased for the
        expected CRPS of one draw). Gate per N bin: the ratio of mean CRPS cut / graph_scm within [1/tol, tol]
        (--crps-ratio-tol 1.25). Reported: medians, the paired median log ratio with a bootstrap CI, rejection rates.
@@ -55,15 +55,15 @@ import pandas as pd
 import torch
 from joblib import Parallel, delayed
 
-from iltm2.model._backbone import DEFAULT_BACKBONE, FrozenBackbone
-from iltm2.model._entropy import crps
-from iltm2.prior._bank import (BANK_DIR, BIN_NAMES, BINS, LOSS_C, MINI_SIZE, forecast_targets, generate_bank_task,
+from tabud.model._backbone import DEFAULT_BACKBONE, FrozenBackbone
+from tabud.model._entropy import crps
+from tabud.prior._bank import (BANK_DIR, BIN_NAMES, BINS, LOSS_C, MINI_SIZE, forecast_targets, generate_bank_task,
                                load_manifest, load_queries, shard_path, shard_ranges)
-from iltm2.prior._dataset import STREAM_SPLIT, STREAM_TASK, single_thread, task_rng
-from iltm2.prior._filter import RejectionLog
-from iltm2.prior._graph_scm_ref import graph_scm_task
-from iltm2.prior._split import EXT, EXT_THIN, HOLE, HOLE_THIN, IID, QUERY_TYPES
-from iltm2.train._metrics import N_BINS
+from tabud.prior._dataset import STREAM_SPLIT, STREAM_TASK, single_thread, task_rng
+from tabud.prior._filter import RejectionLog
+from tabud.prior._graph_scm_ref import graph_scm_task
+from tabud.prior._split import EXT, EXT_THIN, HOLE, HOLE_THIN, IID, QUERY_TYPES
+from tabud.train._metrics import N_BINS
 
 OUT = Path(__file__).resolve().parents[1] / "outputs" / "audits" / "val_bank_checks"
 # Design shares of the query types (query_mix 70 / 15 / 15, then 5% duplicates drawn uniformly over the slots); a

@@ -1,13 +1,16 @@
 #!/bin/bash
-# T1 toy set (hgp; iltmv2 and iltmv2_b, which run on CPU too: 1-D contexts of at most 1,024 rows).
-#   sbatch --array=0-2 experiment0_baseline/scripts/01_toy.sh --method hgp     # one toy rung per array task
+# T1 toy set (hgp; TabUD, which runs on CPU too: 1-D contexts of at most 4,096 rows).
+#   sbatch --array=0-3 experiment0_baseline/scripts/01_toy.sh --method hgp     # one toy rung per array task
 #   sbatch experiment0_baseline/scripts/01_toy.sh --figures-only               # after all rungs are done
 #   sbatch experiment0_baseline/scripts/01_toy.sh --method hgp                 # all rungs in one job + figures
-#   sbatch experiment0_baseline/scripts/01_toy.sh --method iltmv2 --paper-figure --allow-missing
-#        iLTMv2 (arm A checkpoints, configs/methods.yaml), all rungs, per-rung figures + the paper figure (Dec-ICL
-#        pending); CPU is enough
-#   sbatch experiment0_baseline/scripts/01_toy.sh --method iltmv2_b            # the same with the B checkpoint
-#SBATCH --job-name=p0_01_toy
+#   sbatch -p short -t 01:00:00 experiment0_baseline/scripts/01_toy.sh --method tabud --checkpoint bestA \
+#          --paper-figure --allow-missing
+#        TabUD with arm A's best checkpoints on WP2's validation bank so far (unweighted val MSE; bestB for arm B,
+#        bestA_p1 / bestB_p1 for the p = 1 cell), all rungs in one job (not an array: one checkpoint state for every
+#        rung), per-rung figures + the paper figures of toy rungs 2 and 3 (models without outputs drawn pending)
+#   sbatch -p short -t 01:00:00 experiment0_baseline/scripts/01_toy.sh --method tabud --tag NAME \
+#          --checkpoint PATH_A PATH_E                                          # any other checkpoint files
+#SBATCH --job-name=ev_01_toy
 #SBATCH --partition=medium
 #SBATCH --time=12:00:00
 #SBATCH --mem=16G

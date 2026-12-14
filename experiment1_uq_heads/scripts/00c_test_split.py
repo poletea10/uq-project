@@ -1,15 +1,15 @@
-"""Gate for step 3 of the order of work (phase1_protocol.md §3, unit tests of §4.3; transfer guide §5 Step 2.1): the
+"""Gate for step 3 of the order of work (training_protocol.md §3, unit tests of §4.3): the
 split, thinned regions and subsampled contexts.
 
 WHAT IS TESTED
-    iltm2.prior._split   `make_split`: turns an accepted observed-cut task (a pool of P rows) into n_ctx context
+    tabud.prior._split   `make_split`: turns an accepted observed-cut task (a pool of P rows) into n_ctx context
                          rows and m queries from three regions (extrapolation tail, kNN hole, i.i.d.) plus duplicates;
                          each carved region is empty or thinned (r of its non-query rows returned to the context), the
-                         other region rows are discarded (design Training §1.1-1.2, guide §3.7). Every training task
+                         other region rows are discarded (design Training §1.1-1.2). Every training task
                          and the validation bank go through it, and it decides which queries are "far from the
                          context", i.e. where the epistemic head learns large divergences.
-                         `subsample_context`: stage 1's second pass, n' of the n_ctx context rows (guide §3.9).
-    iltm2.prior._dataset `sample_task_shape` (thinning draws), `prior_config` ("iid"), `UQTask.subsampled`,
+                         `subsample_context`: stage 1's second pass, n' of the n_ctx context rows (design Training §1.5).
+    tabud.prior._dataset `sample_task_shape` (thinning draws), `prior_config` ("iid"), `UQTask.subsampled`,
                          `CutGraphPrior`'s subsampled pass.
 
 HOW
@@ -47,10 +47,10 @@ from dataclasses import replace
 
 import torch
 
-from iltm2.prior._cut_graph_scm import CutGraphConfig, CutGraphSCM, NonFiniteReplicate
-from iltm2.prior._dataset import (STAGES, STREAM_REPLICATES, STREAM_SPLIT, STREAM_SUB_ROWS, SUB_MIN_CTX,
+from tabud.prior._cut_graph_scm import CutGraphConfig, CutGraphSCM, NonFiniteReplicate
+from tabud.prior._dataset import (STAGES, STREAM_REPLICATES, STREAM_SPLIT, STREAM_SUB_ROWS, SUB_MIN_CTX,
                                   CutGraphPrior, TaskShape, prior_config, sample_task_shape, sample_uq_task, task_rng)
-from iltm2.prior._split import (DUP, EXT, EXT_THIN, HOLE, HOLE_THIN, IID, QUERY_TYPES, make_split,
+from tabud.prior._split import (DUP, EXT, EXT_THIN, HOLE, HOLE_THIN, IID, QUERY_TYPES, make_split,
                                 subsample_context)
 
 CFG = CutGraphConfig()

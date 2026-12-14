@@ -1,6 +1,6 @@
 #!/bin/bash
 #   sbatch experiment0_baseline/scripts/00_curate_toy.sh
-#SBATCH --job-name=p0_00_curate_toy
+#SBATCH --job-name=ev_00_curate_toy
 #SBATCH --partition=short
 #SBATCH --time=00:15:00
 #SBATCH --mem=4G

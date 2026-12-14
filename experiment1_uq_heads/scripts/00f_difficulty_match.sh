@@ -5,7 +5,7 @@
 #   sbatch experiment1_uq_heads/scripts/00f_difficulty_match.sh --private-root-scale 0.3   # a tuning rerun
 #   CPU only (overrides the #SBATCH lines below):
 #   sbatch --partition=medium --gres=none --time=12:00:00 --mem=48G experiment1_uq_heads/scripts/00f_difficulty_match.sh
-#SBATCH --job-name=p1_00f_difficulty_match
+#SBATCH --job-name=tr_00f_difficulty_match
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:1
 #SBATCH --time=2:00:00

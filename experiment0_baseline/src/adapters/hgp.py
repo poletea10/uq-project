@@ -1,4 +1,4 @@
-"""Sparse heteroskedastic GP, PyMC + numpyro NUTS (phase0_protocol.md §5.2). T1 only (1-D input).
+"""Sparse heteroskedastic GP, PyMC + numpyro NUTS (evaluation_protocol.md §5.3). T1 and T2 (1-D input).
 
 Follows the PyMC example "Heteroskedastic Gaussian Processes", section "Sparse Heteroskedastic GP"
 (https://www.pymc.io/projects/examples/en/latest/gaussian_processes/GP-Heteroskedastic.html):
@@ -9,7 +9,7 @@ inducing points Xu with whitened inducing values,
     y ~ N(mu(X), exp(m_g + lg_sigma(X))^2),  NUTS with target_accept = 0.95.
 mu has a zero mean function; the log-noise latent has a learned constant mean m_g ~ Normal(log_noise_mean_prior)
 (standardized-y units), so data-free regions revert to the task's typical noise level instead of to
-exp(0) = 1 s.d. of y with the large amplitude a noiseless task forces on a zero-mean g (protocol §5.2).
+exp(0) = 1 s.d. of y with the large amplitude a noiseless task forces on a zero-mean g (protocol §5.3).
 l_mu, l_sigma come from the pairwise distances of the context inputs (the example's get_l_prior), so
 the priors are generic and not matched to the toy function. Inducing points are evenly spaced on x_range
 (the example takes every other input; a fixed grid keeps the cost flat in n). y is standardized with
@@ -21,7 +21,7 @@ diagonal is exact here. The example reads epistemic uncertainty off the posterio
 aleatoric off sigma^2; the CRPS projection of the same members is
     members N(mu_s(x*), sigma_s(x*)^2), w_s = 1/S:  A_hat = mean_s sigma_s/sqrt(pi),
     e_total = e_CRPS(mixture),  E_hat = e_total - A_hat.
-Toy rung 0 pushes lg_sigma towards -inf: sigma_s is clipped at sigma_floor and the clip rate reported.
+sigma = 0 (toy rung 0, the left edge of toy rung 3, the sigma = 0 row of T2) pushes lg_sigma towards -inf: sigma_s is clipped at sigma_floor and the clip rate reported.
 """
 import time
 

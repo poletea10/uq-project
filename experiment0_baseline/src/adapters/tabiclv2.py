@@ -1,4 +1,4 @@
-"""TabICLv2 (Qu et al., 2026): total only (phase0_protocol.md §5.4).
+"""TabICLv2 (Qu et al., 2026a): total only, backbone check (evaluation_protocol.md §5.6).
 
 q_m is the CDF piecewise-linear through the K = 999 raw quantiles at levels alpha_k = k/(K+1) (the levels
 TabICLv2 is trained on; averaged over the ensemble by TabICLRegressor.predict), 0 below the first and 1

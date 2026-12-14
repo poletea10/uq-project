@@ -1,15 +1,16 @@
-"""Backbone check (phase0_protocol.md §2.7): TabICLv2 on toy rungs 0-2 at every n, and the pass criteria.
+"""Backbone check (evaluation_protocol.md §2.7): TabICLv2 on toy rungs 0-3 at every n, and the pass criteria
+(gated on toy rungs 0-2 only; toy rung 3 is drawn, not gated).
 
     python 00a_backbone_check.py [--overwrite]
 
 1. Fits TabICLv2 on every (toy rung, n): parquet per (rung, n) in outputs/raw/toy/tabiclv2/, reused on
    re-runs unless --overwrite.
-2. Draws one 3x4 figure per toy rung to outputs/figures/toy/backbone_rung{k}_tabiclv2.png: row 1 as in
+2. Draws one 3x4 figure per toy rung (0-3) to outputs/figures/toy/backbone_rung{k}_tabiclv2.png: row 1 as in
    §2.6; row 2 realized A, realized expected score A + E(q) and TabICLv2's total e(q); row 3 realized E(q).
    This doubles as the motivating figure.
 3. Evaluates the pre-registered criteria (protocol.yaml `backbone_check`) at every n in n_eval, with
    "outside" = queries outside both strips:
-   1. Fit: on every toy rung, mean CRPS of TabICLv2 outside <= fit_ratio_max x that of the heteroscedastic
+   1. Fit: on every gated toy rung (0-2), mean CRPS of TabICLv2 outside <= fit_ratio_max x that of the heteroscedastic
       GP. CRPS here is the exact expected score A + E(q_m) under the known truth (no sampled y). Needs the
       GP's toy outputs (01_toy.sh --method hgp); without them criterion 1 is PENDING.
    2. Locality: toy rung 0, mean e(q) on the sparse strip >= locality_ratio_min x mean e(q) outside.
@@ -43,7 +44,7 @@ def criteria(tab, ref, bc):
     """One row per (criterion, rung, n): value, threshold, ok (None if the reference is missing)."""
     rows = []
     for n in bc["n_eval"]:
-        for k in config.TOY_RUNGS:
+        for k in config.GATED_RUNGS:
             d = tab[(tab.rung == k) & (tab.n == n)]
             r = ref[(ref.rung == k) & (ref.n == n)] if not ref.empty else ref
             if r.empty:

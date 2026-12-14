@@ -1,8 +1,8 @@
 #!/bin/bash
-# Step-5 gate (phase1_protocol.md §3, §4.4): the frozen backbone wrapper (forward route, hooks, arm B's copy).
+# Step-5 gate (training_protocol.md §3, §4.4): the frozen backbone wrapper (forward route, hooks, arm B's copy).
 #   sbatch experiment1_uq_heads/scripts/00d_test_backbone.sh                       # CPU, small tasks
 #   sbatch --partition=gpu --gres=gpu:A5500:1 experiment1_uq_heads/scripts/00d_test_backbone.sh --device cuda
-#SBATCH --job-name=p1_00d_test_backbone
+#SBATCH --job-name=tr_00d_test_backbone
 #SBATCH --partition=short
 #SBATCH --time=00:45:00
 #SBATCH --mem=16G

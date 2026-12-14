@@ -1,5 +1,5 @@
 #!/bin/bash
-# Smoke run of the A trainer (phase1_protocol.md §6; transfer guide §5 Step 2.7), ONE GPU job, before launching the
+# Smoke run of the A trainer (training_protocol.md §6), ONE GPU job, before launching the
 # A job:
 #   1. overfit one fixed batch (every head's training MSE must fall to <= 5% of its starting value);
 #   2. stage 1 at real size (both passes: full and subsampled context), 200 steps, stopped after 100 and relaunched
@@ -14,7 +14,7 @@
 # wandb key: ~/.wandb_uq/netrc, see below).
 #   sbatch experiment1_uq_heads/scripts/04_smoke_A.sh
 # The job stops at the first failing part (non-zero exit), so `afterok` dependencies can hang on it.
-#SBATCH --job-name=p1_04_smoke_A
+#SBATCH --job-name=tr_04_smoke_A
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:A5500:1
 #SBATCH --time=04:00:00
@@ -41,9 +41,9 @@ SMOKE_BANK=$ROOT/val_bank_v2_smoke
 rm -rf "$ROOT/runs/$RUN"                          # a fresh smoke run every time
 # The weight floor c of the p = 1 pairs, from the REAL bank (val_bank_v2 must exist): every stage uses the same c,
 # as in a real job, although stages 1-2 validate on the smoke bank.
-LOSS_C=$(python -c 'from iltm2.prior._bank import load_manifest; print(load_manifest()["loss_c"])')
+LOSS_C=$(python -c 'from tabud.prior._bank import load_manifest; print(load_manifest()["loss_c"])')
 echo "weight floor c = $LOSS_C (val_bank_v2 manifest)"
-TRAIN="python -m iltm2.train.frozen --seed 0 --prior carved --loss_c $LOSS_C --run_name $RUN --wandb_group smoke --wandb_tags smoke arm_A --wandb_id ${RUN}_${SLURM_JOB_ID:-local}"
+TRAIN="python -m tabud.train.frozen --seed 0 --prior carved --loss_c $LOSS_C --run_name $RUN --wandb_group smoke --wandb_tags smoke arm_A --wandb_id ${RUN}_${SLURM_JOB_ID:-local}"
 
 echo "=== 1. overfit one fixed batch $(date)"
 $TRAIN --overfit_steps 3000 --wandb_log False

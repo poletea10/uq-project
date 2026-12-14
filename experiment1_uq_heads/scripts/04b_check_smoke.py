@@ -1,4 +1,4 @@
-"""Checks of the A-trainer smoke run (phase1_protocol.md §6; transfer guide §5 Step 2.7), run at the end of
+"""Checks of the A-trainer smoke run (training_protocol.md §6), run at the end of
 scripts/04_smoke_A.sh.
 
 The smoke job trains a short version of every stage into <runs_root>/smoke_A and this script reads what it left:
@@ -40,11 +40,11 @@ from types import SimpleNamespace
 
 import torch
 
-from iltm2.prior._dataset import CutGraphPrior
-from iltm2.prior._split import QUERY_TYPES
-from iltm2.train._base import batch_fingerprint, file_sha256, get_scheduler
-from iltm2.train._config import STAGE_STEPS, VAL_EVERY
-from iltm2.train._metrics import HEADS, N_BIN_NAMES
+from tabud.prior._dataset import CutGraphPrior
+from tabud.prior._split import QUERY_TYPES
+from tabud.train._base import batch_fingerprint, file_sha256, get_scheduler
+from tabud.train._config import STAGE_STEPS, VAL_EVERY
+from tabud.train._metrics import HEADS, N_BIN_NAMES
 
 PEAK_GB_MAX = 22.0
 N_PAIRS = 6

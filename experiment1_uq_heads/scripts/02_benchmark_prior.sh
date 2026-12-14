@@ -1,10 +1,10 @@
 #!/bin/bash
-# Step-4 gate (phase1_protocol.md §3): training-stream throughput per stage vs the frozen backbone's forward time.
+# Step-4 gate (training_protocol.md §3): training-stream throughput per stage vs the frozen backbone's forward time.
 #   sbatch experiment1_uq_heads/scripts/02_benchmark_prior.sh
 #   sbatch experiment1_uq_heads/scripts/02_benchmark_prior.sh --stages 3 --n-steps 6                  # stage-3 rerun
 # Gate: prior s/step <= 0.8 x backbone s/step per stage (--margin); out-of-order loader (_dataset.make_dataloader).
 # Asks for 34 CPUs: up to 32 DataLoader workers + the main process (a GPU node has 256 CPUs / 8 GPUs).
-#SBATCH --job-name=p1_02_benchmark_prior
+#SBATCH --job-name=tr_02_benchmark_prior
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:1
 #SBATCH --time=4:00:00

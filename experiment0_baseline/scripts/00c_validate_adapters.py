@@ -1,9 +1,10 @@
-"""Kernel unit tests (phase0_protocol.md §4.3) and adapter conversion tests (§10, gotcha 2). No model fits.
+"""Kernel unit tests (evaluation_protocol.md §4.3) and adapter conversion tests (§12, gotcha 2). No model fits.
 
 Every conversion is fed synthetic native outputs with closed-form answers, on several query rows with
 distinct parameters, so an axis mix-up fails. Tolerances: 1e-6 relative on A_hat and e_total; 1e-6 of
 e_total absolute on E_hat. Monte Carlo checks pass within 4 standard errors. Non-zero exit on any FAIL.
-Adapters covered: heteroscedastic GP, TabICLv2 (total only). Dec-ICL joins when its adapter exists.
+Adapters covered: heteroscedastic GP, TabICLv2 (total only), TabUD. Dec-ICL and KumoL-Epi join when their adapters
+exist (§5.4, §5.5, §12 gotcha 2).
 """
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ from scipy.special import ndtr
 
 import config
 import entropy as en
-from adapters import hgp, iltmv2, tabiclv2
+from adapters import hgp, tabiclv2, tabud
 from forecasts import GaussianMixtureForecast, GridOnly, QuantileForecast
 
 FAILS = []
@@ -109,7 +110,7 @@ def test_kernel():
     check("Forecast.quantiles inverts a Gaussian CDF", err < 1e-3, f"(max |err|/s {err:.1e})")
 
 
-# ================================================================ conversions (§10, gotcha 2)
+# ================================================================ conversions (§12, gotcha 2)
 
 
 def test_hgp():
@@ -182,26 +183,26 @@ def test_tabiclv2():
           f"(rel {rel_err(E_got, E_ref):.1e})")
 
 
-def test_iltmv2():
+def test_tabud():
     """Conversion only (no model): the heads' outputs are passed through, q_m follows the TabICLv2 convention."""
     K = 999
     alphas = tabiclv2.quantile_levels(K)
     qs = np.stack([stats.norm.ppf(alphas, 1.0, 2.0), stats.norm.ppf(alphas, -3.0, 0.1),
                    stats.t.ppf(alphas, 3, -1.0, 0.5)])
     A, E, e_q = np.array([0.4, 0.02, 0.1]), np.array([0.3, 0.05, 0.2]), np.array([1.1, 0.06, 0.4])
-    out = iltmv2.to_output(qs, A, E, e_q)
+    out = tabud.to_output(qs, A, E, e_q)
     ref = tabiclv2.to_output(qs)
-    check("iltmv2 A_hat and E_hat are the heads' outputs, unchanged", np.array_equal(out.A_hat, A)
+    check("tabud A_hat and E_hat are the heads' outputs, unchanged", np.array_equal(out.A_hat, A)
           and np.array_equal(out.E_hat, E))
-    check("iltmv2 q_m and e_total follow the TabICLv2 convention (same quantiles -> same CDF and entropy)",
+    check("tabud q_m and e_total follow the TabICLv2 convention (same quantiles -> same CDF and entropy)",
           np.allclose(out.e_total, ref.e_total, rtol=1e-14) and np.allclose(out.cdf.cdf(qs), ref.cdf.cdf(qs)))
-    check("iltmv2 extras: amortization gap e(q) - A_hat", np.allclose(out.extras["amortization_gap"], e_q - A))
-    shuffled = iltmv2.to_output(qs[:, RNG.permutation(K)], A, E)
-    check("iltmv2 sorts unsorted quantile rows", np.allclose(shuffled.e_total, out.e_total, rtol=1e-12))
+    check("tabud extras: amortization gap e(q) - A_hat", np.allclose(out.extras["amortization_gap"], e_q - A))
+    shuffled = tabud.to_output(qs[:, RNG.permutation(K)], A, E)
+    check("tabud sorts unsorted quantile rows", np.allclose(shuffled.e_total, out.e_total, rtol=1e-12))
 
 
 def main():
-    for name, fn in [("kernel", test_kernel), ("hgp", test_hgp), ("tabiclv2", test_tabiclv2), ("iltmv2", test_iltmv2)]:
+    for name, fn in [("kernel", test_kernel), ("hgp", test_hgp), ("tabiclv2", test_tabiclv2), ("tabud", test_tabud)]:
         print(f"--- {name}", flush=True)
         fn()
     print("ALL OK" if not FAILS else f"{len(FAILS)} FAILED: {FAILS}")

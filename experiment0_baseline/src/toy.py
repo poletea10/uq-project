@@ -1,4 +1,4 @@
-"""T1 toy set (phase0_protocol.md §2): one curated 1-D function, three noise settings, one nested context.
+"""T1 toy set (evaluation_protocol.md §2): one curated 1-D function, toy rungs 0-3.
 
     y = f(x) + sigma_k(x) * eps,   eps ~ N(0, 1),   f = f_base + f_gap,
 
@@ -9,12 +9,17 @@
 s_theta makes the RMS prior s.d. of f_base over x_range equal f_std; s_eta makes the RMS prior s.d. of
 f_gap over the sparse strip equal gap_std. Both are computed on a fine grid of the region.
 
-Toy rungs differ only in sigma_k(x): 0 (rung 0), sigma_0 (rung 1), sigma_0 exp(phi_b h_noise(x)) (rung 2).
+Toy rungs 0-2 use f and share the context; they differ only in sigma_k(x): 0 (rung 0), sigma_0 (rung 1),
+sigma_0 exp(phi_b h_noise(x)) (rung 2). Toy rung 3 (the EpICL-style extra rung, §2.3) uses f_base alone (the same
+theta, no gap part), a context uniform on its support minus a centred hole, and the noise ramp
+sigma(x) = ramp_slope (x - ramp_x0) = (x + 5)/10.
 
-RNG streams (§9): (theta, eta) from [base, toy_seed, 0]; context x from [base, toy_seed, 1]; eps from
-[base, toy_seed, 2]. Context x and eps are drawn once at n_max and shared across toy rungs (common random
-numbers); each n uses the first n points (nested contexts). Queries are n_query points evenly spaced on
-x_range, shared by every rung and model.
+RNG streams (§11): (theta, eta) from [base, toy_seed, 0]; context x of rungs 0-2 from [base, toy_seed, 1]; eps from
+[base, toy_seed, 2]; context x of rung 3 from [base, toy_seed, 4]. Context x and eps are drawn once at
+n_max = max(n_grid); each n uses the first n points (nested contexts). eps is shared by all four rungs by index
+(common random numbers). The first EARLIER_N_MAX points of the rungs 0-2 context must equal the draw made when
+n_max was 1,024 (recorded deviation 1, protocol §1), so the columns n <= 1,024 do not change: asserted in
+make_task. Queries are n_query points evenly spaced on x_range, shared by every rung and model.
 """
 from dataclasses import dataclass
 
@@ -23,6 +28,7 @@ import numpy as np
 import config
 
 N_FINE = 2001       # fine grid for the prior scales and the curation statistics
+EARLIER_N_MAX = 1024   # n_max of the first n_grid {16, ..., 1024} (protocol §1, recorded deviation 1)
 
 
 # ---------------------------------------------------------------- building blocks
@@ -101,7 +107,7 @@ def draw_function(seed, tcfg, base_seed):
 
 
 def curation_stats(fn):
-    """The three pre-registered curation statistics of §2.2, on fine grids."""
+    """The three pre-registered curation statistics of §2.2 (about f, so about toy rungs 0-2), on fine grids."""
     tcfg = fn.tcfg
     xs = np.linspace(*tcfg["x_range"], N_FINE)
     x_gap = np.linspace(*tcfg["sparse_strip"], N_FINE)
@@ -130,6 +136,8 @@ def sigma_fn(x, rcfg, tcfg):
     if rcfg["noise"] == "bump":
         a, b = tcfg["noise_strip"]
         return np.exp(rcfg["log_sigma0"] + rcfg["phi_b"] * strip_indicator(x, a, b, rcfg["edge_width"]))
+    if rcfg["noise"] == "ramp":       # toy rung 3: 0 at x = ramp_x0 (the left end of x_range), rising linearly
+        return np.maximum(rcfg["ramp_slope"] * (x - rcfg["ramp_x0"]), 0.0)
     raise ValueError(rcfg["noise"])
 
 
@@ -145,6 +153,14 @@ def sample_context_x(rng, size, tcfg):
     k = np.clip(np.searchsorted(cum, u, side="right") - 1, 0, 2)
     frac = (u - cum[k]) / (cum[k + 1] - cum[k])
     return edges[k] + frac * (edges[k + 1] - edges[k])
+
+
+def sample_support_hole_x(rng, size, rcfg):
+    """Toy rung 3: uniform on support minus hole, i.e. on [s0, h0] ∪ [h1, s1]."""
+    (s0, s1), (h0, h1) = rcfg["support"], rcfg["hole"]
+    left = h0 - s0
+    u = rng.uniform(0.0, left + (s1 - h1), size)
+    return np.where(u < left, s0 + u, h1 + (u - left))
 
 
 def in_strip(x, strip):
@@ -166,7 +182,8 @@ class ToyTask:
     tcfg: dict
 
     def f(self, x):
-        return self.fn(x)
+        """The rung's true mean: f (toy rungs 0-2) or f_base alone (toy rung 3, `function: base`)."""
+        return self.fn.base(x) if self.rcfg.get("function", "full") == "base" else self.fn(x)
 
     def sigma(self, x):
         return sigma_fn(x, self.rcfg, self.tcfg)
@@ -187,18 +204,53 @@ class ToyTask:
     def sigma_qry(self):
         return self.sigma(self.x_qry)
 
+    @property
+    def has_strips(self):
+        """Toy rungs 0-2 (the sparse strip, and the noise strip on rung 2); toy rung 3 has data-free regions instead."""
+        return self.rcfg.get("context", "sparse_strip") == "sparse_strip"
+
     def query_regions(self):
-        """(in_noise_strip, in_sparse_strip) per query. The strips are disjoint."""
-        return in_strip(self.x_qry, self.tcfg["noise_strip"]), in_strip(self.x_qry, self.tcfg["sparse_strip"])
+        """{in_noise_strip, in_sparse_strip, in_hole, in_extrap} per query: the strips of toy rungs 0-2 (disjoint;
+        all False on toy rung 3) and the hole and the two extrapolation bands of toy rung 3 (all False on 0-2)."""
+        x, no = self.x_qry, np.zeros(len(self.x_qry), bool)
+        if self.has_strips:
+            return {"in_noise_strip": in_strip(x, self.tcfg["noise_strip"]),
+                    "in_sparse_strip": in_strip(x, self.tcfg["sparse_strip"]), "in_hole": no, "in_extrap": no}
+        (s0, s1), lo, hi = self.rcfg["support"], *self.tcfg["x_range"]
+        return {"in_noise_strip": no, "in_sparse_strip": no, "in_hole": in_strip(x, self.rcfg["hole"]),
+                "in_extrap": in_strip(x, (lo, s0)) | in_strip(x, (s1, hi))}
+
+    def shaded_regions(self):
+        """[(interval, kind)] shaded in the figures (§2.6): the sparse strip ("sparse") on toy rungs 0-2, the noise
+        strip ("noise") where the noise is the bump (toy rung 2), the hole and both extrapolation bands ("sparse",
+        the data-free regions) on toy rung 3."""
+        if self.has_strips:
+            out = [(tuple(self.tcfg["sparse_strip"]), "sparse")]
+            if self.rcfg["noise"] == "bump":
+                out.append((tuple(self.tcfg["noise_strip"]), "noise"))
+            return out
+        (s0, s1), (lo, hi) = self.rcfg["support"], self.tcfg["x_range"]
+        return [(tuple(self.rcfg["hole"]), "sparse"), ((lo, s0), "sparse"), ((s1, hi), "sparse")]
 
 
 def make_task(rung_k, fn, proto, tcfg):
     base, seed = proto["base_seed"], fn.seed
     n_max = max(proto["n_grid"])
-    x_ctx = sample_context_x(np.random.default_rng([base, seed, 1]), n_max, tcfg)
-    eps = np.random.default_rng([base, seed, 2]).standard_normal(n_max)
+    rcfg = config.toy_rung(rung_k)
+    draw_x = lambda size: sample_context_x(np.random.default_rng([base, seed, 1]), size, tcfg)
+    draw_eps = lambda size: np.random.default_rng([base, seed, 2]).standard_normal(size)
+    x_ctx, eps = draw_x(n_max), draw_eps(n_max)
+    m = min(n_max, EARLIER_N_MAX)
+    assert np.array_equal(x_ctx[:m], draw_x(EARLIER_N_MAX)[:m]) and np.array_equal(eps[:m], draw_eps(EARLIER_N_MAX)[:m]), (
+        f"the context drawn at n_max = {n_max} is not nested: its first {m} points differ from the n_max = "
+        f"{EARLIER_N_MAX} draw, so the columns n <= {EARLIER_N_MAX} would change")
+    context = rcfg.get("context", "sparse_strip")
+    if context == "support_hole":     # toy rung 3: its own nested draw; eps shared with rungs 0-2 by index
+        x_ctx = sample_support_hole_x(np.random.default_rng([base, seed, 4]), n_max, rcfg)
+    else:
+        assert context == "sparse_strip", context
     x_qry = np.linspace(*tcfg["x_range"], tcfg["n_query"])
-    return ToyTask(rung_k, fn, x_ctx, eps, x_qry, config.toy_rung(rung_k), tcfg)
+    return ToyTask(rung_k, fn, x_ctx, eps, x_qry, rcfg, tcfg)
 
 
 def load_task(rung_k, proto=None, tcfg=None):

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Step-3 gate (phase1_protocol.md §3, §4.3): the split of an observed-cut task.
+# Step-3 gate (training_protocol.md §3, §4.3): the split of an observed-cut task.
 #   sbatch experiment1_uq_heads/scripts/00c_test_split.sh
-#SBATCH --job-name=p1_00c_test_split
+#SBATCH --job-name=tr_00c_test_split
 #SBATCH --partition=short
 #SBATCH --time=00:30:00
 #SBATCH --mem=16G

@@ -1,14 +1,14 @@
-"""Gate for step 2 of the order of work (phase1_protocol.md §3, unit tests of §4.2): the observed-cut prior and filter.
+"""Gate for step 2 of the order of work (training_protocol.md §3, unit tests of §4.2): the observed-cut prior and filter.
 
 WHAT IS TESTED
-    iltm2.prior._cut_graph_scm   the observed-cut prior: X from graph_scm's X-graph, y = Psi(X_obs, U2) from a
+    tabud.prior._cut_graph_scm   the observed-cut prior: X from graph_scm's X-graph, y = Psi(X_obs, U2) from a
                                  graph_scm-style target graph, exact replicates by redrawing U2 only. Every
                                  training task and the validation bank come from it, so the
                                  targets t_A, t_E are only exact if this code is.
-    iltm2.prior._cached_graph    the cached graph_lib pieces both graphs are built from (only U1 / U2 redrawn)
-    iltm2.prior._postprocess     fit/apply versions of tabicl's outlier clamp and standard scaling, and g
-    iltm2.prior._dataset         task RNG, task shapes (pipeline steps 1-3) and `sample_task`
-    iltm2.prior._filter          tabicl's task filters (graph check on the target graph, constant columns,
+    tabud.prior._cached_graph    the cached graph_lib pieces both graphs are built from (only U1 / U2 redrawn)
+    tabud.prior._postprocess     fit/apply versions of tabicl's outlier clamp and standard scaling, and g
+    tabud.prior._dataset         task RNG, task shapes (pipeline steps 1-3) and `sample_task`
+    tabud.prior._filter          tabicl's task filters (graph check on the target graph, constant columns,
                                  predictability test, non-finite values), which keep our tasks inside the
                                  frozen backbone's (filtered) prior.
 
@@ -25,7 +25,7 @@ HOW
     The "replay" mechanism (`RootPointLaw` tape): with the tape in "record" mode every draw of base points at a
     root (the noise) is stored; in "replay" mode the stored draws are used instead of fresh ones. If a replayed pass
     under a different global RNG state reproduces the recorded pass bit for bit, nothing but those base points is
-    redrawn between calls, which is the caching requirement of proposal §4.3.
+    redrawn between calls, which is the caching requirement of proposal §2.6.
 
 OUTPUT
     One "OK  <check>" or "FAIL <check>" line per check. Exit code 1 if any check failed.
@@ -44,12 +44,12 @@ from tabicl.prior._reg2cls import outlier_removing, standard_scaling
 from tabicl.prior.graph_lib._base import Context
 from tabicl.prior.graph_lib._converter import CategoricalConverter, NumericalConverter
 
-from iltm2.prior._cached_graph import set_tape
-from iltm2.prior._cut_graph_scm import (CutGraphConfig, CutGraphSCM, XGraph, _same_bits, observed_writeback,
+from tabud.prior._cached_graph import set_tape
+from tabud.prior._cut_graph_scm import (CutGraphConfig, CutGraphSCM, XGraph, _same_bits, observed_writeback,
                                         v2_prior_config)
-from iltm2.prior._dataset import STAGES, STREAM_REPLICATES, sample_task, sample_task_shape, task_rng
-from iltm2.prior._postprocess import RobustClamp, YTransform
-from iltm2.prior._filter import (RejectionLog, all_finite, ancestors, drop_constant_columns, graph_check,
+from tabud.prior._dataset import STAGES, STREAM_REPLICATES, sample_task, sample_task_shape, task_rng
+from tabud.prior._postprocess import RobustClamp, YTransform
+from tabud.prior._filter import (RejectionLog, all_finite, ancestors, drop_constant_columns, graph_check,
                                  predictability_rejects)
 from tabicl.prior._dataset import Prior
 
@@ -135,7 +135,7 @@ def test_caching():
 
 
 # ------------------------------------------------------------------------------------------- 2. replicates
-# Replication = hold X, redraw U2, rerun the target graph (proposal §4.3). "Assert bit-identical X across
+# Replication = hold X, redraw U2, rerun the target graph (proposal §2.6). "Assert bit-identical X across
 # replicates" is the construction's only correctness guard: `TargetGraph.sample` snapshots the inputs and checks
 # them after every replicate pass, and `CutGraphTask.replicates` checks the task's X. The R replicates are R
 # separate passes over the same rows, so everything that does not depend on U2 must come out bit-identical.
@@ -330,7 +330,7 @@ def test_structure():
 
 # ------------------------------------------------------------------------------------------- 5. g
 # g (TabICLv2's y post-processing: outlier clamp at mean +- 4 sigma, then standard scaling) is fitted once on the
-# pool's y^(0) and applied unchanged to every replicate (design §1 step 6; proposal §4.3 "fit/apply").
+# pool's y^(0) and applied unchanged to every replicate (design §1 step 6; proposal §2.6 "fit/apply").
 
 
 def test_g():

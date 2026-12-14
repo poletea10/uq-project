@@ -1,4 +1,4 @@
-"""Step-4 gate (phase1_protocol.md §3; transfer guide §5 Step 2.5): throughput of the training stream, per stage.
+"""Step-4 gate (training_protocol.md §3): throughput of the training stream, per stage.
 
 WHY
     The training stream is generated on the fly (protocol §2): every step consumes 32 fresh observed-cut tasks,
@@ -11,7 +11,7 @@ WHY
     which part of a task dominates.
 
     The loader delivers out of order, builds each step's largest groups first and restores the stream order in
-    `iterate_steps` (`iltm2.prior._dataset.make_dataloader`): with an in-order loader, slow large-N tasks left
+    `iterate_steps` (`tabud.prior._dataset.make_dataloader`): with an in-order loader, slow large-N tasks left
     most workers idle in stages 2-3.
 
 WHAT (per stage, default 1 2 3)
@@ -35,7 +35,7 @@ WHAT (per stage, default 1 2 3)
     4. Train-time floor (GPU): the frozen TabICLv2 forward (one raw training-mode forward in float32, the forward
        route of design Architecture §1 and TabICLv2's pretraining dtype) on the first --gpu-steps steps of the
        first W run, micro-batch = group, every pass of the group (stage 1: the full and the subsampled context, two
-       forwards per group, transfer guide §3.9), as the trainer will run it. The heads (~1M parameters each) cost nothing
+       forwards per group, design Training §1.5), as the trainer will run it. The heads (~1M parameters each) cost nothing
        next to it, so this is a lower bound on an A-job step; arm B adds a backward through k blocks. Peak GPU
        memory is reported.
     Verdict per stage and W: steady prior s/step <= --margin (0.8) * backbone s/step. Since the backbone forward
@@ -62,14 +62,14 @@ import torch
 
 from tabicl._model.tabicl import TabICL
 
-from iltm2.prior._cut_graph_scm import CutGraphSCM, NonFiniteReplicate
-from iltm2.prior._dataset import (BATCH_SIZE, GROUP_SIZE, STAGES, STREAM_REPLICATES, STREAM_SPLIT, STREAM_TASK, CutGraphPrior,
+from tabud.prior._cut_graph_scm import CutGraphSCM, NonFiniteReplicate
+from tabud.prior._dataset import (BATCH_SIZE, GROUP_SIZE, STAGES, STREAM_REPLICATES, STREAM_SPLIT, STREAM_TASK, CutGraphPrior,
                                   iterate_steps, make_dataloader, sample_group_shape, sample_task_shape,
                                   single_thread, stage_step_key, task_rng)
-from iltm2.prior._filter import RejectionLog
-from iltm2.prior._split import QUERY_TYPES, make_split
-from iltm2.train._config import STAGE_STEPS as DESIGN_STEPS
-from iltm2.train._targets import t_aleatoric
+from tabud.prior._filter import RejectionLog
+from tabud.prior._split import QUERY_TYPES, make_split
+from tabud.train._config import STAGE_STEPS as DESIGN_STEPS
+from tabud.train._targets import t_aleatoric
 
 OUT = Path(__file__).resolve().parents[1] / "outputs" / "audits" / "throughput"
 DEFAULT_CKPT = "/private/groups/ioannidislab/ajaras/tabicl-dev/tabicl-regressor-v2-20260212.ckpt"

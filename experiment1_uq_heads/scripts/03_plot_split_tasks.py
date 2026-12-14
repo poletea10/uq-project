@@ -1,4 +1,4 @@
-"""Split figures (phase1_protocol.md §5, after step 3; transfer guide §5 Step 2.2): at least ten observed-cut tasks,
+"""Split figures (training_protocol.md §5, after step 3): at least ten observed-cut tasks,
 drawn to check by eye that the tasks are heteroscedastic where they are noisy and that the split does what it
 should, thinned regions included.
 
@@ -59,10 +59,10 @@ import torch
 from matplotlib.lines import Line2D
 from matplotlib.patches import Circle
 
-from iltm2.prior._cut_graph_scm import CutGraphConfig, CutGraphSCM
-from iltm2.prior._dataset import STAGES, STREAM_REPLICATES, STREAM_SPLIT, _round, sample_task_shape, task_rng
-from iltm2.prior._split import DUP, EXT, EXT_THIN, HOLE, HOLE_THIN, IID, make_split
-from iltm2.train._targets import t_aleatoric
+from tabud.prior._cut_graph_scm import CutGraphConfig, CutGraphSCM
+from tabud.prior._dataset import STAGES, STREAM_REPLICATES, STREAM_SPLIT, _round, sample_task_shape, task_rng
+from tabud.prior._split import DUP, EXT, EXT_THIN, HOLE, HOLE_THIN, IID, make_split
+from tabud.train._targets import t_aleatoric
 
 OUT = Path(__file__).resolve().parents[1] / "outputs" / "audits" / "split_figures"
 FIG_SEED = 8_888            # disjoint from the training (0), test-gate (1, 2, 3) and validation-bank seeds

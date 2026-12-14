@@ -1,13 +1,13 @@
-"""Gate for step 7 of the order of work (phase1_protocol.md §3, unit tests of §4.5; transfer guide §5 Step 2.4): heads,
+"""Gate for step 7 of the order of work (training_protocol.md §3, unit tests of §4.5): heads,
 loss, metrics, validation.
 
 WHAT IS TESTED
-    iltm2.model._heads      Trunk, Head, HeadPair (arm, LR, p), Fork (B), softplus_inv, the seeded initialization,
+    tabud.model._heads      Trunk, Head, HeadPair (arm, LR, p), Fork (B), softplus_inv, the seeded initialization,
                             build_a_job_heads (head LR x p)
-    iltm2.train._loss       batch_targets, loss_weight, uq_loss, group_weight
-    iltm2.train._metrics    head_metrics and reference_lines in both weightings, train_metrics (per n bin), EMA
-    iltm2.train._validate   BankEvaluator (cached and recomputed inputs, guards), BestTracker (per weighting)
-    iltm2.train.frozen      warmup_constants
+    tabud.train._loss       batch_targets, loss_weight, uq_loss, group_weight
+    tabud.train._metrics    head_metrics and reference_lines in both weightings, train_metrics (per n bin), EMA
+    tabud.train._validate   BankEvaluator (cached and recomputed inputs, guards), BestTracker (per weighting)
+    tabud.train.frozen      warmup_constants
 
 CHECKS
     1. Initialization (protocol §4.5): the last layer's weights are zero and its bias is softplus^-1(mean target),
@@ -19,7 +19,7 @@ CHECKS
        and E heads of a pair); each optimizer holds exactly its own pair's parameters; stepping one pair (a p = 0 and
        a p = 1 pair tried), with every pair's loss at its own p, leaves the other five bit-identical; the A loss gives
        no gradient to the E head and back.
-    3. Loss (protocol §4.5, guide §3.6): with p = 0 the weight is exactly 1 and the loss is exactly the plain MSE;
+    3. Loss (protocol §4.5, design Architecture §3): with p = 0 the weight is exactly 1 and the loss is exactly the plain MSE;
        with p = 1 it is (e(q) + c)^-1, detached, and the loss is the weighted MSE; p > 0 without c is refused;
        lambda_E scales the E term; group weights recombine group means into the mean over all query rows (two
        passes of a group included); no gradient reaches the targets or e(q).
@@ -28,7 +28,7 @@ CHECKS
        the fork; no backbone parameter ever gets one, its state-dict hash and its quantiles are unchanged; the fork's
        output equals h_star at step 0, it holds only copies (not the backbone's tensors), and its distance from
        initialization is 0 before and > 0 after a step.
-    5. Metrics (guide §3.4): head_metrics agrees with the bank's reference lines in BOTH weightings (a constant head
+    5. Metrics (design Training §3): head_metrics agrees with the bank's reference lines in BOTH weightings (a constant head
        at the bank constant has the constant baseline's MSE / xMSE and skill 0, and at the weighted constant the
        weighted ones and wskill 0; the e(q) proxy's predictions reproduce its skill and its weighted proxy its
        wskill); the weighted constant is the w-weighted mean target, the best constant under that weighting; the
@@ -56,17 +56,17 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from iltm2.model._backbone import DEFAULT_BACKBONE, FrozenBackbone, state_dict_sha256
-from iltm2.model._heads import ARMS, HEADS, MIN_TARGET, Fork, HeadPair, build_a_job_heads, seeded, softplus_inv
-from iltm2.prior._bank import BANK_DIR, SMOKE_BANK_DIR, BankQueries, iter_tasks
-from iltm2.prior._dataset import UQBatch, sample_uq_task
-from iltm2.prior._filter import RejectionLog
-from iltm2.prior._split import QUERY_TYPES
-from iltm2.train._loss import Targets, batch_targets, group_weight, loss_weight, uq_loss
-from iltm2.train._metrics import (EMA, N_BIN_NAMES, N_BINS, const_values, eq_weight, head_metrics, n_bin_index,
+from tabud.model._backbone import DEFAULT_BACKBONE, FrozenBackbone, state_dict_sha256
+from tabud.model._heads import ARMS, HEADS, MIN_TARGET, Fork, HeadPair, build_a_job_heads, seeded, softplus_inv
+from tabud.prior._bank import BANK_DIR, SMOKE_BANK_DIR, BankQueries, iter_tasks
+from tabud.prior._dataset import UQBatch, sample_uq_task
+from tabud.prior._filter import RejectionLog
+from tabud.prior._split import QUERY_TYPES
+from tabud.train._loss import Targets, batch_targets, group_weight, loss_weight, uq_loss
+from tabud.train._metrics import (EMA, N_BIN_NAMES, N_BINS, const_values, eq_weight, head_metrics, n_bin_index,
                                   proxy_predictions, reference_lines, train_metrics, weighted_mean)
-from iltm2.train._validate import MINI_SLICES, BankEvaluator, BestTracker
-from iltm2.train.frozen import warmup_constants
+from tabud.train._validate import MINI_SLICES, BankEvaluator, BestTracker
+from tabud.train.frozen import warmup_constants
 
 FAILS = []
 ARGS = None
@@ -193,7 +193,7 @@ def test_init():
     check("the A and E trunks are initialized differently", not torch.equal(a.A.trunk.fc1.weight,
                                                                              a.E.trunk.fc1.weight))
     ids = [x.head_id for x in build_a_job_heads(0)]
-    check("an A job's pair ids are A_lr<LR>_p<P> over head LR {3e-4, 1e-3, 3e-3} x p {0, 1} (transfer guide §4)",
+    check("an A job's pair ids are A_lr<LR>_p<P> over head LR {3e-4, 1e-3, 3e-3} x p {0, 1} (protocol §9.1)",
           ids == ["A_lr3e-4_p0", "A_lr1e-3_p0", "A_lr3e-3_p0", "A_lr3e-4_p1", "A_lr1e-3_p1", "A_lr3e-3_p1"], str(ids))
     check("only p > 0 pairs are weighted", [x.weighted for x in build_a_job_heads(0)] == [False] * 3 + [True] * 3)
 

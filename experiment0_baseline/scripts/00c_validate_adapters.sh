@@ -1,6 +1,6 @@
 #!/bin/bash
 #   sbatch experiment0_baseline/scripts/00c_validate_adapters.sh
-#SBATCH --job-name=p0_00c_validate_adapters
+#SBATCH --job-name=ev_00c_validate_adapters
 #SBATCH --partition=short
 #SBATCH --time=00:30:00
 #SBATCH --mem=8G

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Step-2 gate (phase1_protocol.md §3, §4.2): observed-cut prior and task filters.
+# Step-2 gate (training_protocol.md §3, §4.2): observed-cut prior and task filters.
 #   sbatch experiment1_uq_heads/scripts/00b_test_cut_prior.sh
-#SBATCH --job-name=p1_00b_test_cut_prior
+#SBATCH --job-name=tr_00b_test_cut_prior
 #SBATCH --partition=short
 #SBATCH --time=00:45:00
 #SBATCH --mem=16G

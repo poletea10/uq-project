@@ -1,0 +1,18 @@
+# T2 error heatmap (evaluation_protocol.md §3): the probe-strip toys and the cell values. Fixed before the first run;
+# never tuned. The function family is the toy set's base part (toy_function.yaml: x_range, J, bump_width, f_std),
+# a fresh draw per toy, with no gap part.
+strip_width: 2.0
+strip_range: [-4.0, 4.0]      # the strip [a, a + strip_width] lies inside this range (a uniform)
+edge_width: 0.1               # smooth edges of the strip's noise level (logistic, as the toy set's strips)
+bg_n: [64, 1024]              # uniform integer per toy: background context points IN TOTAL (outside the strip)
+bg_sigma: [0.05, 0.5]         # log-uniform per toy: background noise s.d.
+strip_n: [0, 2, 8, 32, 128]               # x-axis: context points inside the strip (first n of one nested draw)
+strip_sigma: [0.0, 0.125, 0.25, 0.5, 1.0] # y-axis: noise s.d. inside the strip
+n_query: 50                   # evenly spaced in the strip interior
+query_margin: 0.25            # distance of the first and last query from the strip edges
+n_toys: 20                    # the same toys for every model (the heteroscedastic GP: one NUTS fit per toy and cell)
+
+# Cell value: log2(mean estimate / mean truth) over the cell's toys and queries, printed unclipped; the colour
+# scale of the figures saturates at +- clip_log2
+a_floor: 0.01                 # added to both means of A in the sigma = 0 row (its true A is ~0)
+clip_log2: 3.0                # colour scale only

@@ -1,12 +1,12 @@
-"""Gate for step 5 of the order of work (phase1_protocol.md §3, unit tests of §4.4; the query-independence test of
-transfer guide §5 Step 2.3): the frozen backbone wrapper.
+"""Gate for step 5 of the order of work (training_protocol.md §3, unit tests of §4.4, and the query-independence
+test of design Training §1.5): the frozen backbone wrapper.
 
 WHAT IS TESTED
-    iltm2.model._backbone   `FrozenBackbone`: TabICLv2 frozen, one raw training-mode forward (the forward route of
+    tabud.model._backbone   `FrozenBackbone`: TabICLv2 frozen, one raw training-mode forward (the forward route of
                             design Architecture §1), with forward hooks for h_star (arm A) and the fork input
                             (arm B); `copy_last_blocks` / `run_blocks` for arm B's trainable copy.
     Every head target and every head input comes through it, and the PPD must stay bit-identical to TabICLv2
-    (Phase 0 compares against the same forecast), so the hooks may read but never change anything.
+    (WP3 compares against the same forecast), so the hooks may read but never change anything.
 
 CHECKS (protocol §4.4, plus what the hooks need)
     1. frozen: no backbone parameter requires grad, the wrapper is not an nn.Module (it cannot enter an
@@ -25,7 +25,7 @@ CHECKS (protocol §4.4, plus what the hooks need)
        (batching does not mix tasks), within RTOL_SHAPE (1e-5) of the forecast's scale: different batch shapes give
        float32 round-off of a few units of that scale, which float64 removes (~1e-14); the effect of padding on the
        forecast is reported;
-    6. query independence (transfer guide §3.9): with the same context, a query's quantiles, h_star and e(q) are the
+    6. query independence (design Training §1.5): with the same context, a query's quantiles, h_star and e(q) are the
        same whether it is asked alone or with the m - 1 other queries (or with a different set of them), at a full
        context and at a 64-row subsampled one (context fraction far below TabICLv2's 30%): a query attends to the
        context rows only, so the subsampled pass's many queries per context row do not change any forecast.
@@ -43,10 +43,10 @@ import traceback
 import torch
 from torch import nn
 
-from iltm2.model._backbone import (DEFAULT_BACKBONE, FrozenBackbone, attention_ctx, load_tabicl,
+from tabud.model._backbone import (DEFAULT_BACKBONE, FrozenBackbone, attention_ctx, load_tabicl,
                                    state_dict_sha256)
-from iltm2.prior._dataset import UQBatch, sample_uq_task
-from iltm2.prior._filter import RejectionLog
+from tabud.prior._dataset import UQBatch, sample_uq_task
+from tabud.prior._filter import RejectionLog
 
 FAILS = []
 ARGS = None

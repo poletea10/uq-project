@@ -1,5 +1,5 @@
-# T1 toy set: the curated function f = f_base + f_gap and the geometry shared by all toy rungs
-# (phase0_protocol.md §2.2, §2.4).
+# T1 toy set: the curated function f = f_base + f_gap (toy rungs 0-2; toy rung 3 uses f_base alone) and the
+# geometry of toy rungs 0-2 (evaluation_protocol.md §2.2, §2.4).
 x_range: [-5.0, 5.0]
 
 # f_base: ~2.5-unit wavelength, so ~4 periods over x_range (DEUP: ~3 over 3 units)
@@ -13,7 +13,7 @@ gap_bump_width: 0.1
 gap_edge_width: 0.05
 gap_std: 1.25                 # ≈ 5 * sigma_0; still above the rung-1 noise floor
 
-# Geometry, shared by all toy rungs (shaded in every figure panel)
+# Geometry of toy rungs 0-2 (shaded in their figure panels; toy rung 3 has its own, toy_rung3.yaml)
 sparse_strip: [1.0, 4.0]
 noise_strip: [-3.5, -1.5]
 gap_density: 0.075            # context density inside sparse_strip, relative to 1 elsewhere: about

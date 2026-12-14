@@ -1,9 +1,9 @@
 #!/bin/bash
-# Step-7 gate (phase1_protocol.md §3, §4.5): heads, loss, metrics and bank validation (CPU, small real tasks; the
+# Step-7 gate (training_protocol.md §3, §4.5): heads, loss, metrics and bank validation (CPU, small real tasks; the
 # validation checks read the smoke bank's mini-bank, and walk the real bank's task records without a forward).
 #   sbatch experiment1_uq_heads/scripts/00e_test_heads.sh
 #   sbatch experiment1_uq_heads/scripts/00e_test_heads.sh --skip-real-bank      # without the real-bank walk
-#SBATCH --job-name=p1_00e_test_heads
+#SBATCH --job-name=tr_00e_test_heads
 #SBATCH --partition=short
 #SBATCH --time=00:45:00
 #SBATCH --mem=24G

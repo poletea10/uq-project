@@ -1,8 +1,8 @@
-"""Export the Phase 1 runs' relevant metrics as small CSVs for offline analysis (phase1_protocol.md §9.3).
+"""Export the training runs' relevant metrics as small CSVs for offline analysis (training_protocol.md §9.3).
 
 Curves come from the wandb API (only the needed keys); bests and timings from the run folders; reference lines from
 the validation bank's manifest. Runs: A_<prior>_seed<S> (6 pairs each: head LR x p) and every B_* run (finished or
-still running); the smoke run is skipped. Output (default <iltm2.paths.ROOT>/audits/export/):
+still running); the smoke run is skipped. Output (default <tabud.paths.ROOT>/audits/export/):
 
     val.csv        full-bank validation, one row per run x pair x validation step x head x slice
     train.csv      training curves in 250-step windows, one row per run x pair x window
@@ -25,13 +25,13 @@ import numpy as np
 import pandas as pd
 import wandb
 
-from iltm2.inference import BEST
-from iltm2.paths import ROOT, RUNS_ROOT
-from iltm2.prior._bank import BANK_DIR, load_manifest
-from iltm2.train._config import STAGE_STEPS
-from iltm2.train._metrics import HEADS, SLICES
+from tabud.inference import BEST
+from tabud.paths import ROOT, RUNS_ROOT
+from tabud.prior._bank import BANK_DIR, load_manifest
+from tabud.train._config import STAGE_STEPS
+from tabud.train._metrics import HEADS, SLICES
 
-ENTITY_PROJECT = "poletea10-universitat-polit-cnica-de-catalunya/TabUD"   # first round: .../iLTMv2
+ENTITY_PROJECT = "poletea10-universitat-polit-cnica-de-catalunya/TabUD"
 WINDOW = 250
 STAGE_END = np.cumsum([STAGE_STEPS[s] for s in (1, 2, 3)])          # global steps 30,000 / 38,000 / 39,200
 VAL_METRICS = ("mse", "xmse", "skill", "wmse", "wxmse", "wskill", "mean")
@@ -147,7 +147,7 @@ def export_reference(bank: Path, slices):
 
 
 def selected_heads():
-    """{(run, pair, head): arm} from iltm2.inference.BEST (empty until the current round's selection)."""
+    """{(run, pair, head): arm} from tabud.inference.BEST (empty until the current round's selection)."""
     out = {}
     for arm, paths in BEST.items():
         for h, p in zip(HEADS, paths):
@@ -188,7 +188,7 @@ def export_runs(run, run_dir, pairs, seed, prior, runtime, selected):
     return rows
 
 
-README = """# Phase 1 runs: exported metrics (iLTMv2, experiment1_uq_heads)
+README = """# TabUD training runs (WP2): exported metrics (TabUD, experiment1_uq_heads)
 
 Two scalar heads on a frozen TabICLv2 regressor: Â (aleatoric, target t_A = CRPS entropy from R replicates) and
 Ê_dir (epistemic, target t_E = the forecast's mean CRPS minus t_A). Arms: A = MLP trunk on h* (the final-LN output

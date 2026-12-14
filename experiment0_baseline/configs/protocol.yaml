@@ -1,10 +1,10 @@
-# Frozen protocol constants (phase0_protocol.md §1). Fixed before the first run; never tuned.
-n_grid: [16, 64, 256, 1024]   # context sizes (T1, T2, T3)
+# Frozen protocol constants (evaluation_protocol.md §1). Fixed before the first run; never tuned.
+n_grid: [64, 256, 1024, 4096] # context sizes (T1 and the backbone check). Recorded deviation 1 (§1): it was
+                              # [16, 64, 256, 1024]; the context is drawn once at 4096 and nested, and its first
+                              # 1,024 points equal the earlier draw (asserted in toy.make_task)
 S: 500                        # posterior samples (heteroscedastic GP)
-R_rep: 100                    # replicate draws of y per query (T2); cap on replicates per query (T3)
-n_bins: 20                    # equal-count bins in reliability plots (T2, T3)
 sigma_floor: 1.0e-6           # clip value for every predicted sigma; sigma_floor/sqrt(pi) is the log-plot floor
-base_seed: 0                  # root of every RNG stream (§9)
+base_seed: 0                  # root of every RNG stream (§11)
 
 # Shared t-grid (§4.3)
 t_points: 4096

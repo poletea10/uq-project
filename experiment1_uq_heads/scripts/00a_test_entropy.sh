@@ -1,7 +1,7 @@
 #!/bin/bash
-# Step-1 gate (phase1_protocol.md §3, §4.1): torch entropy kernels and replicate targets vs Phase 0's numpy code.
+# Step-1 gate (training_protocol.md §3, §4.1): torch entropy kernels and replicate targets vs WP3's numpy code.
 #   sbatch experiment1_uq_heads/scripts/00a_test_entropy.sh
-#SBATCH --job-name=p1_00a_test_entropy
+#SBATCH --job-name=tr_00a_test_entropy
 #SBATCH --partition=short
 #SBATCH --time=00:15:00
 #SBATCH --mem=8G

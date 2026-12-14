@@ -1,6 +1,6 @@
 #!/bin/bash
 #   sbatch experiment0_baseline/scripts/00b_validate_estimators.sh        # after 00_curate_toy.sh
-#SBATCH --job-name=p0_00b_validate_estimators
+#SBATCH --job-name=ev_00b_validate_estimators
 #SBATCH --partition=short
 #SBATCH --time=00:45:00
 #SBATCH --mem=8G

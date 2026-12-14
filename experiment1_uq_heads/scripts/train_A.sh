@@ -1,5 +1,5 @@
 #!/bin/bash
-# One A job (transfer guide §4): every head pair of arm A on one seed and one prior, head LR {3e-4, 1e-3, 3e-3} x
+# One A job (training_protocol.md §9.1): every head pair of arm A on one seed and one prior, head LR {3e-4, 1e-3, 3e-3} x
 # loss exponent p {0, 1} = 6 pairs A_lr<LR>_p<P> on one frozen backbone stream. Stages 1 -> 2 -> 3 run in sequence
 # inside this one job (one queue wait instead of three); each stage writes runs/A_<prior>_seed<S>/stage<s>/final.pt
 # once and never overwrites it, and the next stage starts from it.
@@ -11,7 +11,7 @@
 # After a timeout or a crash, resubmit the same command: finished stages are skipped (their final.pt exists) and an
 # unfinished stage resumes from its latest.pt (saved every 500 steps and after every validation).
 # wandb: the key is read from ~/.wandb_uq/netrc (see below); never pass the key as an argument.
-#SBATCH --job-name=p1_train_A
+#SBATCH --job-name=tr_train_A
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:A5500:1
 #SBATCH --time=3-00:00:00
@@ -38,6 +38,6 @@ SEED=${2:?$USAGE}
 shift 2
 for STAGE in ${STAGES:-1 2 3}; do
   echo "=== A_${PRIOR}_seed$SEED stage $STAGE $(date)"
-  python -m iltm2.train.frozen --stage "$STAGE" --seed "$SEED" --prior "$PRIOR" "$@"
+  python -m tabud.train.frozen --stage "$STAGE" --seed "$SEED" --prior "$PRIOR" "$@"
 done
 echo "=== A_${PRIOR}_seed$SEED done $(date)"
